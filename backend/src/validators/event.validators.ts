@@ -22,7 +22,11 @@ export const updateEventSchema = createEventSchema
     message: 'At least one field is required',
   });
 
-const isoDateTime = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+export const addSeatsSchema = z.object({
+  seats: z.number().int().positive().max(100_000),
+});
+
+const isoDateTime =z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 const priceCents = z.coerce.number().int().nonnegative();
 const searchText = z.string().trim().min(1).max(200);
 
@@ -54,3 +58,4 @@ export const searchEventsQuerySchema = z
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type EventSearchFilters = z.infer<typeof searchEventsQuerySchema>;
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

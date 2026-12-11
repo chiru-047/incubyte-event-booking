@@ -10,8 +10,9 @@ import {
 } from '../controllers/event.controller';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
 import { validateBody, validateQuery } from '../middlewares/validate.middleware';
-import { addSeatsSchema, bookTicketsSchema } from '../validators/booking.validators';
+import { bookTicketsSchema } from '../validators/booking.validators';
 import {
+  addSeatsSchema,
   createEventSchema,
   searchEventsQuerySchema,
   updateEventSchema,

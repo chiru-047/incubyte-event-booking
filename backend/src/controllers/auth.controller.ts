@@ -1,9 +1,7 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { BodyRequest } from '../lib/http';
 import { authService } from '../services/auth.service';
 import { LoginInput, RegisterInput } from '../validators/auth.validators';
-
-// Bodies are already parsed by validateBody(schema) in the router.
-type BodyRequest<T> = Request<Record<string, string>, unknown, T>;
 
 export const register = async (
   req: BodyRequest<RegisterInput>,
