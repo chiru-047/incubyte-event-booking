@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button'
 import { TextField } from '../components/ui/TextField'
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const { login, notice } = useAuth()
   const [values, setValues] = useState<LoginInput>({ email: '', password: '' })
   const [errors, setErrors] = useState<FormErrors<LoginInput>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -55,6 +55,7 @@ export function LoginPage() {
       }
     >
       <form noValidate onSubmit={handleSubmit} className="space-y-5">
+        {notice && !formError && <Alert tone="info">{notice}</Alert>}
         {formError && <Alert>{formError}</Alert>}
 
         <TextField
