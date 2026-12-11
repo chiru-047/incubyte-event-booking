@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { eventService } from '../services/event.service';
+import { AddSeatsInput } from '../validators/booking.validators';
 import {
   CreateEventInput,
   EventSearchFilters,
@@ -39,7 +40,15 @@ export const updateEvent = async (
   res.status(200).json({ event });
 };
 
-export const deleteEvent = async (req: Request<IdParams>, res: Response): Promise<void> => {
+export const addSeats = async (
+  req: Request<IdParams, unknown, AddSeatsInput>,
+  res: Response,
+): Promise<void> => {
+  const event = await eventService.addSeats(req.params.id, req.body.seats);
+  res.status(200).json({ event });
+};
+
+export const deleteEvent =async (req: Request<IdParams>, res: Response): Promise<void> => {
   await eventService.delete(req.params.id);
   res.status(204).send();
 };

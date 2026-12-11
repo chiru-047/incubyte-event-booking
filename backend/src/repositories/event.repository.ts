@@ -49,8 +49,21 @@ export class EventRepository {
     return this.db.event.update({ where: { id }, data });
   }
 
-  async delete(id: string): Promise<void> {
-    await this.db.event.delete({ where: { id } });
+  addSeats(id: string, seats: number): Promise<Event> {
+    return this.db.event.update({
+      where: { id },
+      data: { totalSeats: { increment: seats }, availableSeats: { increment: seats } },
+    });
+  }
+
+  // Deletes the event only if it has no confirmed bookings, as one statement,
+  // so a booking made at the same moment cannot be deleted along with it.
+  // Returns false when nothing was deleted.
+  async deleteIfNoConfirmedBookings(id: string): Promise<boolean> {
+    const { count } = await this.db.event.deleteMany({
+      where: { id, bookings: { none: { status: 'CONFIRMED' } } },
+    });
+    return count > 0;
   }
 }
 

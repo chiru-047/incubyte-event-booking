@@ -38,9 +38,18 @@ export class EventService {
     return this.events.update(id, input);
   }
 
+  async addSeats(id: string, seats: number): Promise<Event> {
+    await this.getOrThrow(id);
+    return this.events.addSeats(id, seats);
+  }
+
   async delete(id: string): Promise<void> {
     await this.getOrThrow(id);
-    await this.events.delete(id);
+    if (!(await this.events.deleteIfNoConfirmedBookings(id))) {
+      throw new ConflictError(
+        'Event has confirmed bookings; they must be cancelled before it can be deleted',
+      );
+    }
   }
 
   private async getOrThrow(id: string): Promise<Event> {
