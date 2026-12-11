@@ -2,6 +2,10 @@ import { Event, Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { EventSearchFilters } from '../validators/event.validators';
 
+function containsText(value: string, search: string | undefined): boolean {
+  return search === undefined || value.toLowerCase().includes(search.toLowerCase());
+}
+
 export class EventRepository {
   constructor(private readonly db: PrismaClient = prisma) {}
 
@@ -15,11 +19,13 @@ export class EventRepository {
 
   // Upcoming events (starting after `now`) matching every given filter,
   // soonest first. With no filters it returns all upcoming events.
-  // `contains` uses SQLite LIKE, which ignores case for ASCII text.
-  findUpcoming(now: Date, filters: EventSearchFilters = {}): Promise<Event[]> {
+  async findUpcoming(now: Date, filters: EventSearchFilters = {}): Promise<Event[]> {
     const { title, venue, category, from, to, minPriceCents, maxPriceCents } = filters;
 
-    return this.db.event.findMany({
+    // `contains` becomes SQLite LIKE: case-insensitive for ASCII, but Prisma
+    // does not escape % and _, so they act as wildcards. The database narrows
+    // the rows; containsText then keeps only real plain-text matches.
+    const events = await this.db.event.findMany({
       where: {
         startsAt: { gt: now, gte: from, lte: to },
         title: title ? { contains: title } : undefined,
@@ -29,6 +35,10 @@ export class EventRepository {
       },
       orderBy: { startsAt: 'asc' },
     });
+
+    return events.filter(
+      (event) => containsText(event.title, title) && containsText(event.venue, venue),
+    );
   }
 
   create(data: Prisma.EventUncheckedCreateInput): Promise<Event> {
