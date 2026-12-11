@@ -3,7 +3,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { resetDb, testPrisma } from '../helpers/db';
 import { AuthedUser, createUserWithToken } from '../helpers/auth';
-import { buildEventInput, createEvent, daysFromNow } from '../helpers/factories';
+import { buildEventInput, createBooking, createEvent, daysFromNow } from '../helpers/factories';
 
 const app = createApp();
 
@@ -171,6 +171,28 @@ describe('DELETE /api/events/:id', () => {
 
   it('lets an admin delete an event', async () => {
     const event = await createEvent(admin.user.id);
+
+    const res = await remove(event.id, admin.authHeader);
+
+    expect(res.status).toBe(204);
+    expect(await testPrisma.event.findUnique({ where: { id: event.id } })).toBeNull();
+  });
+
+  it('returns 409 and keeps the event when it has confirmed bookings', async () => {
+    const event = await createEvent(admin.user.id);
+    await createBooking(user.user.id, event, { quantity: 2 });
+
+    const res = await remove(event.id, admin.authHeader);
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/confirmed bookings/i);
+    expect(await testPrisma.event.findUnique({ where: { id: event.id } })).not.toBeNull();
+    expect(await testPrisma.booking.count()).toBe(1);
+  });
+
+  it('allows deleting an event whose bookings are all cancelled', async () => {
+    const event = await createEvent(admin.user.id);
+    await createBooking(user.user.id, event, { status: 'CANCELLED' });
 
     const res = await remove(event.id, admin.authHeader);
 
