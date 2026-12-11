@@ -171,7 +171,9 @@ The same idea is used elsewhere:
 - **Cancel:** `UPDATE Booking SET status = 'CANCELLED' WHERE id = ? AND status = 'CONFIRMED'` and the seat refund happen in one transaction, so two simultaneous cancels cannot return the seats twice.
 - **Delete event:** one `DELETE … WHERE NOT EXISTS (confirmed booking)` statement, so a booking made at the same instant cannot be deleted along with the event.
 
-A test fires 10 simultaneous requests for 5 seats and expects exactly 5 bookings, 5 conflicts and 0 seats left. I also checked that this test is meaningful: with the seat condition temporarily removed, all 10 requests succeeded and the test failed.
+The Prisma client uses **one SQLite connection** (`connection_limit=1`, added automatically to `file:` URLs in `backend/src/lib/prisma.ts`). SQLite allows a single writer anyway, and with several pooled connections, concurrent write transactions waited on SQLite's lock inside Prisma's query engine. On a machine with few CPUs those waiters could use up the engine's threads and stall the transaction holding the lock, so most simultaneous bookings failed with a 500. Queuing requests in the pool avoids that.
+
+A test fires 10 simultaneous requests for 5 seats and expects exactly 5 bookings, 5 conflicts and 0 seats left. The test suite runs the query engine with 2 threads (`backend/tests/setup/globalSetup.ts`), so this behaves the same on a laptop as on a small CI runner. I also checked that this test is meaningful: with the seat condition temporarily removed, all 10 requests succeeded and the test failed.
 
 ## How TDD was followed
 
@@ -197,7 +199,7 @@ Architecture rules held throughout: controllers only translate HTTP to a service
 
 ## Test report
 
-Run on 2026-12-11. Everything passes.
+Run on 2026-12-12. Everything passes.
 
 ### Backend (Jest + Supertest)
 
@@ -207,7 +209,7 @@ $ cd backend && npm test
 Test Suites: 6 passed, 6 total
 Tests:       81 passed, 81 total
 Snapshots:   0 total
-Time:        9.696 s
+Time:        3.8 s
 Ran all test suites.
 ```
 
@@ -249,7 +251,7 @@ Also clean: `npm run lint` (no warnings) and `npm run build` (type check and pro
 
 ### CI
 
-`.github/workflows/ci.yml` runs the same commands on every push and pull request: backend (generate Prisma client, typecheck, test, build) and frontend (lint, test, build). The workflow has not yet run on GitHub because this repository has no remote so far. Note that the `test: add failing tests …` commits fail by design, so a pipeline run on those exact commits would be red.
+`.github/workflows/ci.yml` runs the same commands on every push and pull request: backend (generate Prisma client, typecheck, test, build) and frontend (lint, test, build). Both jobs pass on GitHub Actions for the latest commit. The `test: add failing tests …` commits fail by design, so a pipeline run on one of those exact commits is red until the matching `feat:` commit lands.
 
 ## Screenshots
 
@@ -301,6 +303,7 @@ AI-written code and tests look convincing even when they are subtly wrong, so I 
 - A manual check found that Prisma does not escape `%` and `_` in SQLite text searches, so searching for `%` matched every event. No test had caught it, so it got its own failing test and fix.
 - The concurrency test was mutation-checked by removing the seat condition and confirming the test then failed.
 - The CORS tests revealed that browser preflight requests were being rejected with 401 before CORS ran, which would have broken the frontend.
+- GitHub Actions caught a real bug that never appeared on my 24-core machine: under 10 simultaneous bookings only one succeeded on the 2-CPU runner. The CI logs were not visible to the AI, so the failing test was changed to report the server's errors, the problem was reproduced locally by limiting the database engine's threads, and only then fixed.
 - Dependency choices were checked against what was actually published (for example Prisma 6 was pinned because the newest tag was a release candidate).
 - Destructive database commands stay with me: Prisma's safety check refused to let the AI run a database reset, so `npm run db:reset` is something I run myself.
 
