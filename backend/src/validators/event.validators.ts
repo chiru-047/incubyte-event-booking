@@ -22,5 +22,35 @@ export const updateEventSchema = createEventSchema
     message: 'At least one field is required',
   });
 
+const isoDateTime = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+const priceCents = z.coerce.number().int().nonnegative();
+const searchText = z.string().trim().min(1).max(200);
+
+export const searchEventsQuerySchema = z
+  .object({
+    title: searchText.optional(),
+    venue: searchText.optional(),
+    category: z.enum(EventCategory).optional(),
+    from: isoDateTime.optional(),
+    to: isoDateTime.optional(),
+    minPriceCents: priceCents.optional(),
+    maxPriceCents: priceCents.optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    message: '"from" must not be after "to"',
+    path: ['from'],
+  })
+  .refine(
+    (q) =>
+      q.minPriceCents === undefined ||
+      q.maxPriceCents === undefined ||
+      q.minPriceCents <= q.maxPriceCents,
+    {
+      message: '"minPriceCents" must not be greater than "maxPriceCents"',
+      path: ['minPriceCents'],
+    },
+  );
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type EventSearchFilters = z.infer<typeof searchEventsQuerySchema>;

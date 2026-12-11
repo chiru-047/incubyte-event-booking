@@ -3,11 +3,16 @@ import {
   createEvent,
   deleteEvent,
   listEvents,
+  searchEvents,
   updateEvent,
 } from '../controllers/event.controller';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
-import { validateBody } from '../middlewares/validate.middleware';
-import { createEventSchema, updateEventSchema } from '../validators/event.validators';
+import { validateBody, validateQuery } from '../middlewares/validate.middleware';
+import {
+  createEventSchema,
+  searchEventsQuerySchema,
+  updateEventSchema,
+} from '../validators/event.validators';
 
 export const eventRouter = Router();
 
@@ -15,6 +20,8 @@ export const eventRouter = Router();
 eventRouter.use(authenticate);
 
 eventRouter.get('/', listEvents);
+// Registered before any /:id route so "search" is never read as an id.
+eventRouter.get('/search', validateQuery(searchEventsQuerySchema), searchEvents);
 
 // Role check runs before validation, so non-admins get 403 regardless of body.
 const adminOnly = requireRole('ADMIN');

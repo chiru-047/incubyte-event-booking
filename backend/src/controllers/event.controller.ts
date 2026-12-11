@@ -1,11 +1,24 @@
 import { Request, Response } from 'express';
 import { eventService } from '../services/event.service';
-import { CreateEventInput, UpdateEventInput } from '../validators/event.validators';
+import {
+  CreateEventInput,
+  EventSearchFilters,
+  UpdateEventInput,
+} from '../validators/event.validators';
 
 type IdParams = { id: string };
 
 export const listEvents = async (_req: Request, res: Response): Promise<void> => {
   const events = await eventService.listUpcoming();
+  res.status(200).json({ events });
+};
+
+export const searchEvents = async (
+  _req: Request,
+  res: Response<unknown, { query: EventSearchFilters }>,
+): Promise<void> => {
+  // validateQuery has parsed and stored the filters
+  const events = await eventService.searchUpcoming(res.locals.query);
   res.status(200).json({ events });
 };
 

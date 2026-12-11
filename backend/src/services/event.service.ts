@@ -1,13 +1,21 @@
 import { Event } from '@prisma/client';
 import { ConflictError, NotFoundError } from '../errors/AppError';
 import { EventRepository, eventRepository } from '../repositories/event.repository';
-import { CreateEventInput, UpdateEventInput } from '../validators/event.validators';
+import {
+  CreateEventInput,
+  EventSearchFilters,
+  UpdateEventInput,
+} from '../validators/event.validators';
 
 export class EventService {
   constructor(private readonly events: EventRepository = eventRepository) {}
 
   listUpcoming(now: Date = new Date()): Promise<Event[]> {
     return this.events.findUpcoming(now);
+  }
+
+  searchUpcoming(filters: EventSearchFilters, now: Date = new Date()): Promise<Event[]> {
+    return this.events.findUpcoming(now, filters);
   }
 
   async create(input: CreateEventInput, createdById: string): Promise<Event> {
