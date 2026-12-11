@@ -10,9 +10,12 @@ export function jsonResponse(status: number, body?: unknown): Response {
 }
 
 // Replaces global fetch with a mock that returns the given responses in
-// order. Pass an Error to simulate a network failure.
+// order. Pass an Error to simulate a network failure. Calls beyond the
+// queued responses fail like a network error.
 export function mockFetch(...responses: Array<Response | Error>): Mock {
-  const fn = vi.fn()
+  const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) =>
+    Promise.reject(new Error(`unexpected fetch: ${url}`)),
+  )
   for (const response of responses) {
     if (response instanceof Error) fn.mockRejectedValueOnce(response)
     else fn.mockResolvedValueOnce(response)
