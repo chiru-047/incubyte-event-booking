@@ -125,13 +125,26 @@ describe('POST /api/events/:id/book', () => {
   it('never oversells when many bookings arrive at once', async () => {
     const event = await createEvent(admin.user.id, { totalSeats: 5 });
 
-    const results = await Promise.all(
-      Array.from({ length: 10 }, () => book(event.id, { tickets: 1 }, user.authHeader)),
-    );
+    // Capture what the server logs for unexpected errors (500s) so a failure
+    // shows the cause, not just the status codes.
+    const serverErrors: string[] = [];
+    const consoleError = jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      serverErrors.push(args.map(String).join(' ').slice(0, 500));
+    });
+    let results;
+    try {
+      results = await Promise.all(
+        Array.from({ length: 10 }, () => book(event.id, { tickets: 1 }, user.authHeader)),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
 
-    const statuses = results.map((r) => r.status);
-    expect(statuses.filter((s) => s === 201)).toHaveLength(5);
-    expect(statuses.filter((s) => s === 409)).toHaveLength(5);
+    const statuses = results.map((r) => r.status).sort();
+    expect({ statuses, serverErrors }).toEqual({
+      statuses: [201, 201, 201, 201, 201, 409, 409, 409, 409, 409],
+      serverErrors: [],
+    });
     expect(await seatsOf(event.id)).toBe(0);
     expect(await testPrisma.booking.count()).toBe(5);
   });
