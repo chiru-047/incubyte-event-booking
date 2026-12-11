@@ -14,5 +14,8 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['./tests/setup.ts'],
     restoreMocks: true,
+    unstubGlobals: true,
+    // Fixed so a developer's own .env cannot change what tests expect.
+    env: { VITE_API_URL: 'http://localhost:4000' },
   },
 })
