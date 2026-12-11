@@ -277,10 +277,9 @@ Add the images to [`docs/screenshots/`](docs/screenshots/) using these names and
 
 I built this project with AI assistance, and I want to be clear about how.
 
-**Tools**
+**Tool**
 
-- **Gemini** for initial planning: scoping the assessment and thinking through the plan before writing any code.
-- **Claude Code** (in the terminal, inside this repository) for the implementation: writing tests, writing code, running the test suites, and making the commits. Every commit it made carries `Co-authored-by: Claude <noreply@anthropic.com>`, so the history shows exactly where it helped.
+I used **Claude Code** (in the terminal, inside this repository) for the whole build: planning the structure, writing tests, writing code, running the test suites, and making the commits. Every commit it made carries `Co-authored-by: Claude <noreply@anthropic.com>`, so the history shows exactly where it helped. The full conversation is exported in [`prompts/claude-code-session.txt`](prompts/claude-code-session.txt).
 
 **How I used it to keep TDD strict**
 
