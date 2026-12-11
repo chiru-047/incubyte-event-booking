@@ -132,6 +132,19 @@ describe('GET /api/events/search', () => {
     expect(res.body.events.map((e: Event) => e.id)).toEqual(ids([sooner, later]));
   });
 
+  it('treats % and _ in title and venue as plain text, not wildcards', async () => {
+    const percent = await createEvent(admin.user.id, { title: '100% Fun', venue: 'Hall_A', startsAt: daysFromNow(2) });
+    await createEvent(admin.user.id, { title: 'Rock Night', venue: 'HallBA', startsAt: daysFromNow(3) });
+
+    const byTitle = await search({ title: '%' });
+    const byTitlePattern = await search({ title: '_ock' });
+    const byVenue = await search({ venue: 'hall_' });
+
+    expect(byTitle.body.events.map((e: Event) => e.id)).toEqual([percent.id]);
+    expect(byTitlePattern.body.events).toEqual([]);
+    expect(byVenue.body.events.map((e: Event) => e.id)).toEqual([percent.id]);
+  });
+
   it('returns an empty list when nothing matches', async () => {
     await createEvent(admin.user.id, { title: 'Jazz Evening' });
 
