@@ -1,8 +1,16 @@
-import { Link, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { Button } from './ui/Button'
 
-// Shell for logged-in pages: top bar with the user and a log out button.
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `border-b-2 px-1 py-3 text-sm font-medium transition ${
+    isActive
+      ? 'border-indigo-600 text-indigo-700'
+      : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
+  }`
+
+// Shell for logged-in pages: top bar with the user and a log out button,
+// and the main navigation (Admin only for admins).
 export function AppLayout() {
   const { user, logout } = useAuth()
 
@@ -34,6 +42,20 @@ export function AppLayout() {
             </div>
           )}
         </div>
+
+        <nav aria-label="Main" className="mx-auto flex max-w-6xl gap-6 px-4 sm:px-6">
+          <NavLink to="/" end className={navLinkClass}>
+            Events
+          </NavLink>
+          <NavLink to="/bookings" className={navLinkClass}>
+            My bookings
+          </NavLink>
+          {user?.role === 'ADMIN' && (
+            <NavLink to="/admin" className={navLinkClass}>
+              Admin
+            </NavLink>
+          )}
+        </nav>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

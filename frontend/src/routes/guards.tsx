@@ -28,3 +28,14 @@ export function GuestOnly() {
   }
   return <Outlet />
 }
+
+// Only for admins; anyone else goes back to the events page. (The backend
+// rejects non-admin requests with 403 regardless.)
+export function RequireAdmin() {
+  const { user } = useAuth()
+
+  if (user?.role !== 'ADMIN') {
+    return <Navigate to="/" replace />
+  }
+  return <Outlet />
+}

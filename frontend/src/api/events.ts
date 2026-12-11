@@ -69,3 +69,54 @@ export function bookEvent(
     body: { tickets },
   })
 }
+
+// --- Admin operations (the backend returns 403 to non-admins) ---
+
+// Body for POST /api/events. Prices are in the smallest currency unit.
+export interface EventPayload {
+  eventCode: string
+  title: string
+  description: string
+  category: Category
+  venue: string
+  startsAt: string // ISO date-time
+  totalSeats: number
+  ticketPriceCents: number
+}
+
+// PUT accepts any subset of these; totalSeats changes via addSeats.
+export type EventChanges = Partial<Omit<EventPayload, 'totalSeats'>>
+
+export function listEvents(request: AuthedRequest): Promise<{ events: EventItem[] }> {
+  return request('/api/events')
+}
+
+export function createEvent(
+  request: AuthedRequest,
+  payload: EventPayload,
+): Promise<{ event: EventItem }> {
+  return request('/api/events', { method: 'POST', body: payload })
+}
+
+export function updateEvent(
+  request: AuthedRequest,
+  id: string,
+  changes: EventChanges,
+): Promise<{ event: EventItem }> {
+  return request(`/api/events/${encodeURIComponent(id)}`, { method: 'PUT', body: changes })
+}
+
+export function deleteEvent(request: AuthedRequest, id: string): Promise<void> {
+  return request(`/api/events/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+export function addSeats(
+  request: AuthedRequest,
+  id: string,
+  seats: number,
+): Promise<{ event: EventItem }> {
+  return request(`/api/events/${encodeURIComponent(id)}/add-seats`, {
+    method: 'POST',
+    body: { seats },
+  })
+}
