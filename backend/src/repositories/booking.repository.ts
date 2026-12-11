@@ -1,5 +1,5 @@
 import { Booking, Prisma, PrismaClient } from '@prisma/client';
-import { prisma } from '../lib/prisma';
+import { prisma, TRANSACTION_OPTIONS } from '../lib/prisma';
 
 const eventSummary = {
   select: {
@@ -63,7 +63,7 @@ export class BookingRepository {
           totalPriceCents: ticketPriceCents * quantity,
         },
       });
-    });
+    }, TRANSACTION_OPTIONS);
   }
 
   // Marks a confirmed booking cancelled and gives its seats back, in one
@@ -83,7 +83,7 @@ export class BookingRepository {
       });
 
       return tx.booking.findUniqueOrThrow({ where: { id: booking.id } });
-    });
+    }, TRANSACTION_OPTIONS);
   }
 }
 
